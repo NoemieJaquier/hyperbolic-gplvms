@@ -4,6 +4,7 @@ This repository contains pytorch implementations of Gaussian process hyperbolic 
 the source code for reproducing the grasping taxonomy results of the two following papers: 
 
 - Noémie Jaquier, Leonel Rozo, Miguel Gonzalez-Duque, Viacheslav Borovitskiy, and Tamim Asfour, "[**Bringing Motion Taxonomies to Continuous Domains via GPLVM on Hyperbolic Manifolds**](https://openreview.net/pdf?id=ndVXXmxSC5)", ICML 2024. 
+- Luis Augenstein*, Noémie Jaquier*, Tamim Asfour, and Leonel Rozo, "[**Taxonomy-aware Dynamic Motion Generation on Hyperbolic Manifolds**](https://arxiv.org/pdf/2509.21281)", ICRA, 2026.
 - Luis Augenstein, Noémie Jaquier, Tamim Asfour, and Leonel Rozo, "[**On Probabilistic Pullback Metrics for Latent Hyperbolic Manifolds**](https://arxiv.org/pdf/2410.20850)", arXiv preprint, 2024.
 
 ![taxonomy](images/GraspsTaxonomy_flat.png) 
@@ -25,7 +26,7 @@ The following basic examples are located in the folder "examples/gphlvms":
 2. Bayesian GPHLVM trained via variational inference (*gphlvm_variational.py*)
 
 
-# Running grasping taxonomy experiments
+# Running GPHLVM grasping taxonomy experiments 
 Trained models reproducing the results of [**Bringing Motion Taxonomies to Continuous Domains via GPLVM on Hyperbolic Manifolds**](https://openreview.net/pdf?id=ndVXXmxSC5) are located in the folder "grasp_saved_models_gplvm". The results can be visualized by running:
 
 1. GPHLVM with 2-d hyperbolic latent space
@@ -63,6 +64,19 @@ python3 gplvm_grasp_taxonomy.py --model_type="BC" --latent_dim=latent_dim --loss
 
 (replace "latent_dim" and "loss_scale" by the desired values). The models will be saved in the folder "grasp_saved_models_gplvm".
 
+# Training Gaussian process hyperbolic dynamic models (GPHDM) on trajectories following the grasping taxonomy 
+Training new models following [**Taxonomy-aware Dynamic Motion Generation on Hyperbolic Manifolds**](https://arxiv.org/pdf/2509.21281):
+
+1. GPHDM with 2-d hyperbolic latent space
+    ```
+    python3 gphdm_grasp_taxonomy.py --model_type="MAP" --latent_dim=2 --loss_type="Stress" --loss_scale=2000.0 --load_on=False
+    ```
+2. GPDM with 2-d Euclidean latent space
+    ```
+    python3 gplvm_grasp_taxonomy.py --model_type="MAP" --latent_dim=2 --loss_type="Stress" --loss_scale=2000.0 --load_on=False
+    ```
+
+
 # Training a GPHLVM on MNIST and computing pullback metrics
 Trained models reproducing the results of [**On Probabilistic Pullback Metrics for Latent Hyperbolic Manifolds**](https://arxiv.org/pdf/2410.20850) are located in the folder "mnist_saved_models_gplvm". The results can be visualized by running:
 
@@ -91,6 +105,15 @@ If this code was useful for your research, please consider citing our work :-)
 	Author      = {Jaquier, No\'emie and Rozo, Leonel and Gonz\'alez-Duque, Miguel and Borovitskiy, Viacheslav and Asfour, Tamim},
 	Booktitle   = {International Conference on Machine Learning (ICML)},
 	Year        = {2024},
+	Pages      = {},
+}
+```
+```
+@InProceedings{Augenstein26:GPHDM,
+	Title       = {Taxonomy-aware Dynamic Motion Generation on Hyperbolic Manifolds},
+	Author      = {Augenstein, Luis and Jaquier, No\'emie and Asfour, Tamim and Rozo, Leonel},
+	Booktitle   = {IEEE Intl. Conf. on Robotics and Automation (ICRA)},
+	Year        = {2026},
 	Pages      = {},
 }
 ```

@@ -218,7 +218,7 @@ class BackConstrainedHyperbolicExactGPLVM(HyperbolicExactGPLVM):
     """
     def __init__(self, data: torch.Tensor, latent_dim: int, hyperbolic_class_idx: torch.Tensor,
                  X_init: torch.Tensor = None, taxonomy_based_back_constraints: bool = True,
-                 data_kernel: Kernel = None, classes_kernel: Kernel = None, weight_prior: Prior = None, **kwargs):
+                 data_kernel: Kernel = None, classes_kernel: Kernel = None, weight_prior: Prior = None, latent_prior: Prior = None, **kwargs):
         """
         Initialization.
 
@@ -234,6 +234,7 @@ class BackConstrainedHyperbolicExactGPLVM(HyperbolicExactGPLVM):
         :param data_kernel: kernel defining the relationship between the observations for the back constraints
         :param classes_kernel: kernel defining the relationship between the data classes for the back constraints
         :param weight_prior: prior for the weight parameter of the back constraints
+            :param latent_prior: prior on the latent variable
         """
         data_dim = data.shape[1]
         n = data.shape[0]
@@ -256,10 +257,10 @@ class BackConstrainedHyperbolicExactGPLVM(HyperbolicExactGPLVM):
         if taxonomy_based_back_constraints:
             X = HyperbolicTaxonomyBackConstraintsLatentVariable(n, latent_dim, data,
                                                                 hyperbolic_class_idx, classes_kernel, data_kernel,
-                                                                weight_prior, weight_init)
+                                                                weight_prior, weight_init, latent_prior)
         else:
             X = HyperbolicBackConstraintsLatentVariable(n, latent_dim, data, data_kernel, weight_prior,
-                                                        weight_init)
+                                                        weight_init, latent_prior)
 
         super().__init__(X, data, latent_dim, **kwargs)
 

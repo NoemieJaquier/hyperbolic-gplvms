@@ -1,12 +1,14 @@
-from typing import Any, Tuple, Optional
+from typing import Any, Tuple, Optional, Union
 import torch
 from torch import Tensor
 from torch.nn import Module
 import torch.distributions
 from torch.distributions.kl import register_kl
 
+import gpytorch
 from gpytorch.priors import Prior
 from gpytorch.priors.utils import _bufferize_attributes
+from linear_operator import LinearOperator
 from HyperbolicEmbeddings.hyperbolic_manifold.math_ops_hyperbolic import logsinh
 from HyperbolicEmbeddings.hyperbolic_manifold.lorentz_functions_torch import lorentz_norm, \
     inverse_sample_projection_mu0, sample_projection_mu0
@@ -267,3 +269,82 @@ def sample_based_kl_lorentz_wrapped(p, q, nb_samples=10):
     logq = q.log_prob_per_dim(z)
     kl = (logp - logq).mean(0)
     return kl   # should return nb_data x dim
+
+
+
+class LorentzWrappedNormal_GPHDM(gpytorch.distributions.MultivariateNormal):
+    def __init__(self, lorentz_mean: torch.Tensor, covariance_matrix: Union[torch.Tensor, LinearOperator]):
+        """
+        This class supports the data format we use for the GPHDM prior. It is a quick fix: This class is almost a duplicate of the LorentzWrappedNormal and both should be merged.
+
+        Parameters
+        ---------- 
+        lorentz_mean:      torch.Tensor(*)  mean of the Normal distribution on the lorentz manifold
+        covariance_matrix: torch.Tensor(*)  covariance matrix on the tangent space of the mean
+
+        *Supported shapes: \\
+        mean, covariance_matrix --> euclidean_mean, euclidean_covariance_matrix \\
+        [D], [D-1, D-1]         --> [D-1], [D-1, D-1]              no batch_shape \\
+        [N, D], [D-1, D-1]      --> [N, D-1], [D-1, D-1]           stacked normal with shared kernel \\
+        [N, D], [N, D-1, D-1]   --> [N, D-1], [N, D-1, D-1]        stacked normal with individual kernels \\
+        [D, N], [N, N]          --> [D-1, N], [N, N]]              dimensional batch shape with shared kernel \\
+        [D, N], [D-1, N, N])    --> [D-1, N], [D-1, N, N]          dimensional batch shape with individual kernels
+        """
+        self.lorentz_mean = lorentz_mean
+        if len(lorentz_mean.shape) == 1:
+            self.dimensional_batch_shape = False
+            super().__init__(torch.zeros(lorentz_mean.shape[0]-1), covariance_matrix)
+            return
+        self.dimensional_batch_shape = lorentz_mean.shape[1] == covariance_matrix.shape[-1]
+        if self.dimensional_batch_shape:
+            D, N = lorentz_mean.shape
+            mean_shape = torch.Size([D-1, N])
+        else:
+            N, D = lorentz_mean.shape
+            mean_shape = torch.Size([N, D-1])
+        super().__init__(torch.zeros(mean_shape), covariance_matrix)
+
+    def log_prob(self, X: Tensor) -> Tensor:
+        """
+        Computes the log probability of the wrapped Gaussian distribution by exploiting the change of variable as
+        log(p(x)) = log(p(v_origin)) - logdet(df/dv_origin) with x = f(v_origin) = Exp(mean, v_mean) and v_mean = Transp(origin, mean, v_origin) and
+
+        Parameters
+        -
+        X: [D, N] if dimensional_batch_shape else [N, D] points on the lorentz manifold
+
+        Returns
+        log_prob: [1] scalar log probability
+        """
+        lorentz_mean = self.lorentz_mean
+        if self.dimensional_batch_shape:
+            X = X.T  # [N, D]
+            lorentz_mean = self.lorentz_mean.T  # [N, D]
+        if len(self.lorentz_mean.shape) == 1:
+            lorentz_mean = self.lorentz_mean.repeat(X.shape[0], 1)  # [N, D]
+        N, D = X.shape
+        # V_mean = log_map(X, lorentz_mean)  # [N, D]
+        # origins = lorentz.origin(dim=D-1).repeat(N, 1)  # [N, D]
+        # V_origin = lorentz.parallel_transport(lorentz_mean, origins, V_mean)[:, 1:]  # [N, D-1]
+        V_mean, V_origin = inverse_sample_projection_mu0(X, at_point=lorentz_mean)
+        logprob_euclidean = super().log_prob(V_origin.T if self.dimensional_batch_shape else V_origin)  # [N]
+        logdet = self.logdet_variable_change(V_mean)  # [N]
+        log_prob = logprob_euclidean.sum() - logdet.sum()
+        return log_prob
+
+    def logdet_variable_change(self, V_mean: Tensor) -> Tensor:
+        """
+        logdet(df/dv_origin) = (dim-1) (log(sinh(r)) - log(r)) with r = ||v_origin||_L
+
+        Parameters
+        -
+        V_mean: [N, D] tangent space vectors on the tangent space of the mean 
+
+        Returns
+        -
+        logdet: [N] log determinant of the jacobian of f at v_origin
+        """
+        r = lorentz_norm(V_mean)  # [N]
+        dim = V_mean.shape[-1] - 1  # [1]
+        logdet_partial = (dim - 1) * (logsinh(r) - torch.log(r))  # [N]
+        return logdet_partial

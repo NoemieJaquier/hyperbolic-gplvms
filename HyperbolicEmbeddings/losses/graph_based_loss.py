@@ -90,8 +90,12 @@ class HyperbolicStressLossTermExactMLL(StressLossTermExactMLL):
     graph_distances: Graph distance matrix for all pairs of data points
     loss_scale: Constant to control magnitude of stress loss
     """
-    def __init__(self, graph_distance_matrix, loss_scale=1.0):
-        super().__init__(graph_distance_matrix, lorentz_distance_torch, loss_scale)
+    def __init__(self, graph_distance_matrix, loss_scale=1.0, distance_indices=None):
+        if distance_indices is not None:
+            distance_function = lambda x1, x2: lorentz_distance_torch(x1[distance_indices], x2[distance_indices])
+        else: 
+            distance_function = lorentz_distance_torch
+        super().__init__(graph_distance_matrix, distance_function, loss_scale)
 
 
 class EuclideanStressLossTermExactMLL(StressLossTermExactMLL):
@@ -105,7 +109,10 @@ class EuclideanStressLossTermExactMLL(StressLossTermExactMLL):
     graph_distances: Graph distance matrix for all pairs of data points
     loss_scale: Constant to control magnitude of stress loss
     """
-    def __init__(self, graph_distance_matrix, loss_scale=1.0):
-
-        super().__init__(graph_distance_matrix, Kernel().covar_dist, loss_scale)
+    def __init__(self, graph_distance_matrix, loss_scale=1.0, distance_indices=None):
+        if distance_indices is not None:
+            distance_function = lambda x1, x2: Kernel().covar_dist(x1[distance_indices], x2[distance_indices])
+        else: 
+            distance_function = Kernel().covar_dist
+        super().__init__(graph_distance_matrix, distance_function, loss_scale)
 

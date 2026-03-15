@@ -14,7 +14,7 @@ from HyperbolicEmbeddings.hyperbolic_manifold.lorentz_functions_torch import poi
 
 
 def plot_hyperbolic_gplvm_2d(x_poincare, x_colors, x_legend=None, save_path=None, show=True, geodesics=None,
-                             fig=None, marker=None, alpha=None):
+                             fig=None, marker=None, alpha=None, s=140):
     if fig is None:
         fig = plt.figure(figsize=(8, 8))
         ax = plt.gca()
@@ -30,8 +30,6 @@ def plot_hyperbolic_gplvm_2d(x_poincare, x_colors, x_legend=None, save_path=None
     # Plot points
     if marker == "*":
         s = 400
-    else:
-        s = 140
     for n in range(x_poincare.shape[0]):
         plt.scatter(x_poincare[n, 0], x_poincare[n, 1], c=x_colors[n], edgecolors='black', s=s, linewidths=2.,
                     zorder=2, alpha=alpha, marker=marker)
